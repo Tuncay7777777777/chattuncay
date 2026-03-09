@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Нейросеть Gemini — Лимит 5 вопросов</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+        }
+        body {
+            background: linear-gradient(145deg, #0b0f1c 0%, #1a1f33 100%);
+            min-height: 100vh;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+        }
+        .card {
+            max-width: 800px;
+            width: 100%;
+            background: rgba(20, 25, 45, 0.9);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid #2e3a5c;
+            border-radius: 36px;
+            padding: 28px 24px;
+            box-shadow: 0 25px 50px -8px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(120, 160, 255, 0.15) inset;
+            color: #eef3ff;
+        }
+        h1 {
+            font-size: 2rem;
+            font-weight: 600;
+            margin: 0 0 8px 0;
+            background: linear-gradient(135deg, #c0d4ff, #a0b9ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.5px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        h1 span {
+            font-size: 1.1rem;
+            background: #2b3b5e;
+            -webkit-text-fill-color: white;
+            background: linear-gradient(145deg, #2d3e64, #1b2740);
+            padding: 5px 14px;
+            border-radius: 60px;
+            border: 1px solid #4a6190;
+            font-weight: 500;
+            letter-spacing: 0.3px;
+        }
+        .subtitle {
+            color: #9bb2e6;
+            margin-top: -5px;
+            margin-bottom: 25px;
+            font-size: 0.95rem;
+            border-left: 3px solid #3f5b9e;
+            padding-left: 16px;
+            background: rgba(60, 90, 160, 0.2);
+            border-radius: 0 12px 12px 0;
+        }
+        .limit-panel {
+            background: #101624;
+            border-radius: 60px;
+            padding: 14px 22px;
+            margin-bottom: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            border: 1px solid #2c3c62;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
+        }
+        .progress {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            font-weight: 500;
+        }
+        .progress-text {
+            background: #1e2742;
+            padding: 6px 18px;
+            border-radius: 40px;
+            font-size: 1.2rem;
+            border: 1px solid #4f6ab0;
+            color: #d3e0ff;
+        }
+        .progress-badge {
+            background: #2d3d6b;
+            border-radius: 30px;
+            padding: 5px 18px;
+            font-size: 1rem;
+            color: #b8cdff;
+        }
+        .pay-block {
+            background: linear-gradient(145deg, #1f2748, #151d38);
+            border: 2px dashed #6b8bdd;
+            border-radius: 48px;
+            padding: 20px 24px;
+            margin: 28px 0 22px;
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 18px;
+        }
+        .card-number {
+            font-family: 'Courier New', monospace;
+            font-size: 1.6rem;
+            font-weight: 700;
+            background: #0b1022;
+            padding: 10px 22px;
+            border-radius: 60px;
+            color: #ffd966;
+            border: 1px solid #a67c1e;
+            letter-spacing: 2px;
+            box-shadow: 0 0 15px #b88b1f30;
+            word-break: break-word;
+        }
+        .btn-pay {
+            background: #f0b73e;
+            border: none;
+            color: #1b1f30;
+            font-weight: 800;
+            font-size: 1.4rem;
+            padding: 14px 32px;
+            border-radius: 60px;
+            cursor: pointer;
+            box-shadow: 0 8px 0 #8f651f, 0 12px 25px rgba(240, 183, 62, 0.4);
+            transition: 0.1s ease;
+            border: 1px solid #ffe394;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .btn-pay:active {
+            transform: translateY(6px);
+            box-shadow: 0 2px 0 #8f651f, 0 8px 20px #f0b73e;
+        }
+        .chat-window {
+            background: #0d1225;
+            border-radius: 32px;
+            padding: 24px;
+            border: 1px solid #31476f;
+            max-height: 340px;
+            overflow-y: auto;
+            margin-bottom: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            scroll-behavior: smooth;
+        }
+        .message {
+            max-width: 85%;
+            padding: 14px 20px;
+            border-radius: 28px;
+            font-size: 1rem;
+            line-height: 1.45;
+            word-wrap: break-word;
+        }
+        .user-message {
+            background: #2f3f78;
+            align-self: flex-end;
+            border-bottom-right-radius: 6px;
+            color: white;
+            box-shadow: 0 6px 14px #1f2b55;
+        }
+        .bot-message {
+            background: #1d263f;
+            align-self: flex-start;
+            border-bottom-left-radius: 6px;
+            border: 1px solid #455a8c;
+            color: #d1ddff;
+        }
+        .input-area {
+            display: flex;
+            gap: 14px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        textarea {
+            flex: 1;
+            background: #181f37;
+            border: 2px solid #2d3d64;
+            border-radius: 34px;
+            padding: 16px 22px;
+            font-size: 1rem;
+            color: white;
+            resize: vertical;
+            min-height: 65px;
+            max-height: 120px;
+            outline: none;
+            transition: 0.2s;
+            font-family: inherit;
+        }
+        textarea:focus {
+            border-color: #6b8bdd;
+            background: #1c2440;
+            box-shadow: 0 0 0 3px #23305b;
+        }
+        textarea:disabled {
+            opacity: 0.5;
+            background: #12182b;
+        }
+        .btn-send {
+            background: #4c6cd8;
+            border: none;
+            border-radius: 60px;
+            padding: 16px 32px;
+            font-weight: 700;
+            font-size: 1.2rem;
+            color: white;
+            cursor: pointer;
+            box-shadow: 0 6px 0 #29417c;
+            transition: 0.1s;
+            border: 1px solid #819cf9;
+            min-width: 130px;
+        }
+        .btn-send:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #29417c;
+        }
+        .btn-send:disabled {
+            opacity: 0.3;
+            transform: none;
+            box-shadow: 0 6px 0 #29417c;
+            pointer-events: none;
+        }
+        .reset-area {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 20px;
+            gap: 10px;
+        }
+        .btn-reset {
+            background: transparent;
+            border: 2px solid #3b4d7a;
+            color: #a7bbf0;
+            padding: 10px 24px;
+            border-radius: 40px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+            font-size: 0.95rem;
+        }
+        .btn-reset:hover {
+            background: #252f4e;
+            border-color: #6f8bdd;
+        }
+        .footer-note {
+            font-size: 0.8rem;
+            color: #5f72a3;
+            text-align: center;
+            margin-top: 12px;
+        }
+        .error-message {
+            color: #ff8a8a;
+            background: #3d1e1e;
+            border-left: 4px solid #ff4d4d;
+        }
+        .system-message {
+            color: #aad0ff;
+            background: #1a2a4a;
+            border-left: 4px solid #4d8cff;
+            font-style: italic;
+        }
+        .model-selector {
+            margin: 10px 0;
+            padding: 10px;
+            background: #1a2340;
+            border-radius: 30px;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        select {
+            background: #0f1a2f;
+            color: white;
+            border: 1px solid #3f5b9e;
+            border-radius: 20px;
+            padding: 8px 15px;
+            flex: 1;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>
+            ✦ НейроГемини
+            <span>выбор модели</span>
+        </h1>
+        <div class="subtitle">⚡ 5 бесплатных вопросов, потом оплата</div>
+
+        <!-- Счётчик лимита -->
+        <div class="limit-panel">
+            <div class="progress">
+                <span class="progress-text" id="counterDisplay">0 / 5</span>
+                <span class="progress-badge" id="limitMessage">✅ есть лимит</span>
+            </div>
+            <div id="paymentReminder" style="color: #ffb871; font-weight: 500;"></div>
+        </div>
+
+        <!-- Блок оплаты -->
+        <div id="payBlock" class="pay-block" style="display: none;">
+            <div class="card-number">4098 5844 9388 8265</div>
+            <button class="btn-pay" id="payButton">Я ОПЛАТИЛ 5 ₼</button>
+        </div>
+
+        <!-- Выбор модели -->
+        <div class="model-selector">
+            <span style="color: #9bb2e6;">Модель:</span>
+            <select id="modelSelect">
+                <option value="gemini-pro">gemini-pro (рекомендуется)</option>
+                <option value="gemini-1.5-pro">gemini-1.5-pro</option>
+                <option value="gemini-1.5-flash">gemini-1.5-flash</option>
+            </select>
+            <button class="btn-reset" id="testModelBtn" style="padding: 8px 20px;">🔍 Тест</button>
+        </div>
+
+        <!-- Окно чата -->
+        <div class="chat-window" id="chatWindow">
+            <div class="message bot-message">
+                👋 Привет! Я нейросеть Gemini. Выбери модель и задай вопрос (осталось 5 попыток).
+            </div>
+        </div>
+
+        <!-- Поле ввода + отправить -->
+        <div class="input-area">
+            <textarea id="userInput" placeholder="Введи сообщение..." rows="1"></textarea>
+            <button class="btn-send" id="sendBtn">Отправить</button>
+        </div>
+
+        <!-- Кнопки управления -->
+        <div class="reset-area">
+            <button class="btn-reset" id="resetBtn">⟲ Сбросить лимит</button>
+            <button class="btn-reset" id="listModelsBtn">📋 Список моделей</button>
+        </div>
+        <div class="footer-note">
+            Лимит: 5 вопросов. После — карта 4098 5844 9388 8265 (5 manat)
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            // ВАШ API КЛЮЧ
+            const API_KEY = 'AIzaSyCkD1JIMmabW9-GDH4NuddEO_KwTA8dMCM';
+            
+            // URL для получения списка моделей
+            const MODELS_URL = `https://generativelanguage.googleapis.com/v1beta/models?key=${API_KEY}`;
+
+            // Элементы DOM
+            const chatWindow = document.getElementById('chatWindow');
+            const userInput = document.getElementById('userInput');
+            const sendBtn = document.getElementById('sendBtn');
+            const counterDisplay = document.getElementById('counterDisplay');
+            const limitMessage = document.getElementById('limitMessage');
+            const paymentReminder = document.getElementById('paymentReminder');
+            const payBlock = document.getElementById('payBlock');
+            const payButton = document.getElementById('payButton');
+            const resetBtn = document.getElementById('resetBtn');
+            const listModelsBtn = document.getElementById('listModelsBtn');
+            const testModelBtn = document.getElementById('testModelBtn');
+            const modelSelect = document.getElementById('modelSelect');
+
+            // Состояние лимита
+            let questionCount = parseInt(localStorage.getItem('geminiQuestionCount') || '0');
+            const MAX_QUESTIONS = 5;
+
+            function saveCount() {
+                localStorage.setItem('geminiQuestionCount', questionCount.toString());
+            }
+
+            function updateUI() {
+                counterDisplay.innerText = `${questionCount} / ${MAX_QUESTIONS}`;
+
+                if (questionCount >= MAX_QUESTIONS) {
+                    payBlock.style.display = 'flex';
+                    userInput.disabled = true;
+                    sendBtn.disabled = true;
+                    limitMessage.innerText = '❌ Лимит закончен';
+                    limitMessage.style.color = '#f98b8b';
+                    paymentReminder.innerText = '💳 Оплати 5 манат и нажми кнопку';
+                } else {
+                    payBlock.style.display = 'none';
+                    userInput.disabled = false;
+                    sendBtn.disabled = false;
+                    limitMessage.innerText = '✅ вопросы остались';
+                    limitMessage.style.color = '#a2d6a2';
+                    paymentReminder.innerText = `Осталось ${MAX_QUESTIONS - questionCount} вопросов`;
+                }
+            }
+
+            function addMessage(text, isUser = false, isError = false, isSystem = false) {
+                const msgDiv = document.createElement('div');
+                msgDiv.classList.add('message');
+                if (isUser) {
+                    msgDiv.classList.add('user-message');
+                } else if (isError) {
+                    msgDiv.classList.add('error-message');
+                } else if (isSystem) {
+                    msgDiv.classList.add('system-message');
+                } else {
+                    msgDiv.classList.add('bot-message');
+                }
+                msgDiv.innerText = text;
+                chatWindow.appendChild(msgDiv);
+                chatWindow.scrollTop = chatWindow.scrollHeight;
+            }
+
+            async function listAvailableModels() {
+                try {
+                    addMessage('🔍 Запрашиваю список доступных моделей...', false, false, true);
+                    
+                    const response = await fetch(MODELS_URL);
+                    const data = await response.json();
+                    
+                    if (data.models && data.models.length > 0) {
+                        let modelsList = "📋 Доступные модели для generateContent:\n\n";
+                        const validModels = data.models.filter(model => 
+                            model.supportedGenerationMethods && 
+                            model.supportedGenerationMethods.includes('generateContent')
+                        );
+                        
+                        validModels.forEach(model => {
+                            const modelName = model.name.replace('models/', '');
+                            modelsList += `✅ ${modelName}\n   Display name: ${model.displayName || 'N/A'}\n   Description: ${model.description || 'N/A'}\n\n`;
+                        });
+                        
+                        addMessage(modelsList, false, false, true);
+                        
+                        // Обновляем селект с реальными моделями
+                        updateModelSelect(validModels);
+                    } else {
+                        addMessage('❌ Не удалось получить список моделей', false, true, true);
+                    }
+                } catch (err) {
+                    addMessage(`❌ Ошибка при получении списка моделей: ${err.message}`, false, true, true);
+                }
+            }
+
+            function updateModelSelect(models) {
+                // Очищаем текущие опции
+                modelSelect.innerHTML = '';
+                
+                // Добавляем реальные модели из API
+                models.forEach(model => {
+                    const modelName = model.name.replace('models/', '');
+                    const option = document.createElement('option');
+                    option.value = modelName;
+                    option.textContent = `${modelName} - ${model.displayName || ''}`;
+                    modelSelect.appendChild(option);
+                });
+                
+                // Если моделей нет, добавляем стандартные
+                if (models.length === 0) {
+                    const defaultModels = ['gemini-pro', 'gemini-1.5-pro', 'gemini-1.5-flash'];
+                    defaultModels.forEach(modelName => {
+                        const option = document.createElement('option');
+                        option.value = modelName;
+                        option.textContent = modelName;
+                        modelSelect.appendChild(option);
+                    });
+                }
+            }
+
+            async function testSelectedModel() {
+                const selectedModel = modelSelect.value;
+                if (!selectedModel) {
+                    addMessage('❌ Выберите модель для теста', false, true, true);
+                    return;
+                }
+                
+                addMessage(`🔄 Тестирую модель: ${selectedModel}...`, false, false, true);
+                
+                const testUrl = `https://generativelanguage.googleapis.com/v1beta/models/${selectedModel}:generateContent?key=${API_KEY}`;
+                
+                try {
+                    const response = await fetch(testUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            contents: [{
+                                parts: [{
+                                    text: "Ответь одним словом: 'работает'"
+                                }]
+                            }]
+                        })
+                    });
+                    
+                    const data = await response.json();
+                    
+                    if (response.ok) {
+                        addMessage(`✅ Модель ${selectedModel} работает!`, false, false, true);
+                    } else {
+                        addMessage(`❌ Модель ${selectedModel} не работает: ${data.error?.message || 'Неизвестная ошибка'}`, false, true, true);
+                    }
+                } catch (err) {
+                    addMessage(`❌ Ошибка при тесте модели: ${err.message}`, false, true, true);
+                }
+            }
+
+            async function askGemini(prompt) {
+                const selectedModel = modelSelect.value || 'gemini-pro';
+                const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/${selectedModel}:generateContent?key=${API_KEY}`;
+                
+                const requestBody = {
+                    contents: [{
+                        parts: [{
+                            text: prompt
+                        }]
+                    }],
+                    generationConfig: {
+                        temperature: 0.9,
+                        maxOutputTokens: 2048,
+                    }
+                };
+
+                try {
+                    console.log('Sending request to Gemini API...');
+                    console.log('Model:', selectedModel);
+                    
+                    const response = await fetch(API_URL, {
+                        method: 'POST',
+                        headers: { 
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(requestBody)
+                    });
+
+                    const data = await response.json();
+                    console.log('API Response:', data);
+
+                    if (!response.ok) {
+                        const errorMsg = data.error?.message || 'Неизвестная ошибка';
+                        console.error('Gemini API error:', errorMsg);
+                        return `❌ Ошибка API (${selectedModel}): ${errorMsg}`;
+                    }
+
+                    if (data.candidates && data.candidates[0]?.content?.parts?.[0]?.text) {
+                        return data.candidates[0].content.parts[0].text;
+                    } else {
+                        console.error('Unexpected response format:', data);
+                        return '⚠️ Неожиданный формат ответа от API';
+                    }
+                } catch (err) {
+                    console.error('Network/Parse error:', err);
+                    return `🚫 Ошибка соединения: ${err.message}`;
+                }
+            }
+
+            async function onSend() {
+                const text = userInput.value.trim();
+                if (!text) return;
+
+                if (questionCount >= MAX_QUESTIONS) {
+                    addMessage('❌ Лимит исчерпан. Пожалуйста, оплатите.', false, true);
+                    updateUI();
+                    return;
+                }
+
+                // Добавляем сообщение пользователя
+                addMessage(text, true);
+                userInput.value = '';
+
+                // Увеличиваем счётчик
+                questionCount++;
+                saveCount();
+                updateUI();
+
+                // Показываем индикатор загрузки
+                const loadingMsgIndex = chatWindow.children.length;
+                addMessage(`⏳ Думаю (модель: ${modelSelect.value})...`, false);
+
+                // Отправляем запрос
+                const reply = await askGemini(text);
+
+                // Удаляем сообщение "Думаю..." и добавляем ответ
+                if (chatWindow.children[loadingMsgIndex] && 
+                    chatWindow.children[loadingMsgIndex].innerText.startsWith('⏳ Думаю')) {
+                    chatWindow.removeChild(chatWindow.children[loadingMsgIndex]);
+                }
+                
+                addMessage(reply, false);
+            }
+
+            function resetLimit() {
+                questionCount = 0;
+                saveCount();
+                chatWindow.innerHTML = '';
+                addMessage('👋 Привет! Лимит сброшен, можно задавать 5 вопросов. Выберите модель из списка.', false);
+                updateUI();
+                userInput.disabled = false;
+                sendBtn.disabled = false;
+            }
+
+            function handlePaid() {
+                if (questionCount >= MAX_QUESTIONS) {
+                    questionCount = 0;
+                    saveCount();
+                    updateUI();
+                    addMessage('✅ Спасибо за оплату! Лимит обновлён до 5 вопросов.', false);
+                } else {
+                    updateUI();
+                }
+            }
+
+            // Инициализация
+            if (isNaN(questionCount) || questionCount < 0) {
+                questionCount = 0;
+                saveCount();
+            }
+            if (questionCount > MAX_QUESTIONS) {
+                questionCount = MAX_QUESTIONS;
+                saveCount();
+            }
+
+            // Обработчики событий
+            sendBtn.addEventListener('click', onSend);
+            userInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    if (!sendBtn.disabled) {
+                        onSend();
+                    }
+                }
+            });
+            payButton.addEventListener('click', handlePaid);
+            resetBtn.addEventListener('click', resetLimit);
+            listModelsBtn.addEventListener('click', listAvailableModels);
+            testModelBtn.addEventListener('click', testSelectedModel);
+
+            // Финальное обновление интерфейса
+            updateUI();
+
+            // Автоматически получаем список моделей при загрузке
+            setTimeout(() => {
+                listAvailableModels();
+            }, 1000);
+        })();
+    </script>
+</body>
+</html>
